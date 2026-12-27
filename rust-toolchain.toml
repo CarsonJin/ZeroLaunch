@@ -1,0 +1,6 @@
+# Pinned toolchain channel: the locally installed stable toolchain (1.97.1 at M0).
+# Exact versions are recorded in README.md and docs/dev-notes.md.
+[toolchain]
+channel = "stable"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

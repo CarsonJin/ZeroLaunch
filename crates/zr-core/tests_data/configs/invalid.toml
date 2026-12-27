@@ -1,0 +1,41 @@
+# invalid.toml — mixes invalid values (each must fall back per field and emit
+# a warning) with valid overrides (which must be kept).
+[general]
+language = "  "              # empty -> "system"
+theme = "blue"               # unsupported -> "light"
+autostart = "yes"            # wrong type -> true
+hide_on_focus_loss = false   # valid override, kept
+unknown_key = 1              # unknown key -> warning, ignored
+
+[hotkey]
+binding = ""                 # empty -> "Alt+E"
+
+[search]
+pinyin = 1                   # wrong type -> true
+mode = "fuzzy"               # unsupported -> "in"
+max_results = 0              # < 1 -> 50
+debounce_ms = -5             # negative -> 50
+
+[everything]
+enabled = true               # valid
+max_results = -1             # < 1 -> 30
+
+[cmd]
+show_console = false         # valid override, kept
+working_dir = "relative\\dir" # relative -> "" (falls back to %USERPROFILE%)
+allow_multiline = true       # valid
+
+[ui]
+width_ratio = 0.05           # < 0.1 -> 0.50
+top_ratio = 1.20                  # > RATIO_MAX 1.0 -> 0.25
+total_height_ratio = 0.5     # valid and > top (0.25), kept
+box_height = 20              # M24c retired -> unknown-key WARN
+row_height = -1              # M24c retired -> unknown-key WARN
+scrollbar = false            # valid override, kept
+font_size = 4                # < 8 -> 18
+
+[history]
+last_query = "nope"          # unsupported -> "select_all"
+
+[bogus]
+x = 1                        # unknown section -> warning, ignored

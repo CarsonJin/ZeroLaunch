@@ -1,0 +1,5 @@
+# corrupt.toml — deliberately malformed TOML: unterminated table header and
+# unterminated string. Since M15/K1 loading a copy must produce defaults
+# and an advisory warning while leaving the file EXACTLY untouched (no rename).
+[general
+theme = "dark

@@ -1,0 +1,17 @@
+[package]
+name = "zr-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ZeroLaunch launcher binary (wires zr-core + zr-win)"
+
+[[bin]]
+name = "zerolaunch"
+path = "src/main.rs"
+
+[dependencies]
+zr-core = { workspace = true }
+zr-win = { path = "../zr-win" }
+
+[dev-dependencies]
+windows = { workspace = true }

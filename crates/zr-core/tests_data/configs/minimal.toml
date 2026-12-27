@@ -1,0 +1,4 @@
+# minimal.toml — only one key is set; every other field must fall back to
+# the built-in defaults without producing any warning.
+[general]
+theme = "dark"

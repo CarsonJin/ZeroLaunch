@@ -1,0 +1,7 @@
+# Sample file-search fixture: name<TAB>full path
+# Paths are fixtures only; they do not need to exist on disk.
+Report 2024.docx	C:\Users\tester\Documents\Report 2024.docx
+readme.md	D:\Projects\ZeroLaunch\readme.md
+财务表.xlsx	D:\Work\财务表.xlsx
+setup.exe	C:\Users\tester\Downloads\setup.exe
+report-notes.txt	D:\Docs\report-notes.txt

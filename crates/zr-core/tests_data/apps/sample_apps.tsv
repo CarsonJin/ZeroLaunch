@@ -1,0 +1,8 @@
+# Sample application index fixture: name<TAB>path
+# Paths are fixtures only; they do not need to exist on disk.
+计算器	C:\ProgramData\Microsoft\Windows\Start Menu\Programs\计算器.lnk
+微信 WeChat	C:\Users\Public\Desktop\微信.lnk
+Notepad	C:\Windows\System32\notepad.exe
+Visual Studio Code	C:\Users\tester\AppData\Local\Programs\Microsoft VS Code\Code.exe
+QQ音乐	C:\Program Files\Tencent\QQMusic\QQMusic.exe
+网易云音乐	C:\Program Files\NetEase\CloudMusic\cloudmusic.exe

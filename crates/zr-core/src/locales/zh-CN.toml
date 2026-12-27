@@ -1,0 +1,186 @@
+# ZeroLaunch 简体中文词条（zh-CN）
+# 词条格式：`[section]` + 字符串键；查询键为 `section.key`。
+# 新增语言：复制本文件为 `src/locales/<tag>.toml`，翻译全部值（键集合必须完全一致），
+# 然后在 i18n.rs 的 SUPPORTED_LANGUAGES / locale_map 中登记。
+
+[app]
+name = "ZeroLaunch"
+version_label = "版本"
+
+[tray]
+tooltip = "ZeroLaunch — 快捷启动器"
+show = "显示(&S)"
+settings = "设置(&E)"
+exit = "退出(&X)"
+help = "帮助(&H)"
+about = "关于(&A)"
+hotkey_failed_title = "全局热键注册失败"
+hotkey_failed_text = "全局热键注册失败，可能被其他程序占用（如桌面整理工具监听 Alt）。请修改配置 hotkey.binding（建议双修饰键，如 Ctrl+Alt+E）后重启"
+config_broken_title = "配置文件未能加载"
+config_broken_text = "本次已按默认配置启动，配置文件未被修改。请检查文件内错误或删除"
+config_reload_text = "本次配置修改未生效，程序仍在使用当前运行中的配置。请检查文件内错误或删除"
+config_adjusted_title = "配置已自动调整"
+config_adjusted_text = "部分配置值无效，已自动调整，详见日志"
+wake_title = "ZeroLaunch 已在运行"
+wake_text = "已尝试唤出搜索窗口；若未看到，请按全局热键或点击托盘图标"
+
+[edit]
+cut = "剪切(&T)"
+copy = "复制(&C)"
+paste = "粘贴(&P)"
+select_all = "全选(&A)"
+settings = "设置(&S)"
+
+[row]
+copy = "复制"
+copy_path = "复制路径"
+delete = "删除"
+pin = "置顶(&P)"
+unpin = "取消置顶(&U)"
+show_more = "显示更多"
+show_all = "显示全部"
+reveal = "打开所在位置"
+edit = "用文本编辑打开"
+
+[dialog]
+delete_title = "移入回收站"
+delete_confirm = "确定将所选文件移入回收站吗？"
+confirm = "确定"
+cancel = "取消"
+
+[help]
+title = "帮助"
+body = """
+路由顺序：空输入 → > 命令 → 路径 → 计算 → 搜索。
+
+• 输入应用名、全拼或首字母模糊搜索软件，Enter 启动
+• 输入 > 后接 cmd 命令并回车执行（支持多行，写入临时 .cmd）
+• 输入已存在的路径后回车打开（支持成对引号、~、%环境变量%）
+• 输入算式（+ - * / ( ) ^ 或 **）后回车复制结果
+• 结果行右键可复制、复制路径、打开所在位置、移入回收站
+• 结果行右键可置顶/取消置顶，置顶行固定排在最前（持久化保存）
+• 结果达到显示上限时，末尾可回车「显示更多 / 显示全部」渐进展开（50 → 100 → … 上限 1000）
+• 托盘菜单可显示窗口、打开设置、退出、查看帮助与关于
+• 设置窗口改动即写回 config.toml（原位改键值行，注释与自定义键保留）并立即生效
+"""
+
+[about]
+title = "关于 ZeroLaunch"
+body = """
+ZeroLaunch — Windows 快捷启动器
+轻量原生 Win32 外壳 + 纯 Rust 核心
+开源协议：MIT License
+"""
+version = "版本 {version}"
+
+[hints]
+placeholder = "搜索应用或文件，输入算式直接计算，> 执行命令"
+no_results = "无匹配结果"
+app_launch = "Enter 启动"
+file_open = "Enter 打开文件"
+path_open = "Enter 打开路径"
+calc_copy = "Enter 复制结果"
+command_run = "Enter 执行命令"
+command_multiline = "多行命令 · Enter 执行（写入临时 .cmd）"
+command_disabled_multiline = "已禁用多行命令（cmd.allow_multiline = false）"
+command_empty = "请输入要执行的命令；多行命令请直接粘贴，或shift+Enter"
+
+[status]
+copied = "已复制"
+copied_path = "已复制路径"
+open_failed = "打开失败"
+run_failed = "命令执行失败"
+delete_failed = "删除失败"
+deleted = "已移入回收站"
+target_changed = "目标已变更，未执行操作"
+hotkey_failed = "全局热键注册失败，请检查配置"
+tray_failed = "托盘图标创建失败"
+everything_unavailable = "Everything 文件搜索不可用"
+config_recovered = "配置文件损坏，本次以默认值运行（文件未被修改）"
+
+[settings]
+title = "ZeroLaunch 设置"
+group_general = "常规"
+group_search = "搜索"
+# M24g/Q4: settings.group_everything retired — the Everything row now reads
+# its MEANING label beside the shared 「启用」 box (the key is DELETED, 申报).
+language = "语言"
+lang_system = "跟随系统"
+lang_zh = "中文"
+lang_en = "English"
+theme = "主题"
+theme_light = "浅色"
+theme_dark = "深色"
+autostart = "开机自动启动"
+show_on_startup = "启动后自动呼出搜索框"
+hide_on_focus_loss = "失去焦点时自动隐藏"
+ignore_hotkey_fullscreen = "全屏应用时忽略热键"
+editor_path = "文本编辑器"
+browse = "浏览"
+# M24g/Q4: the shared caption every check box carries (labels carry the meaning).
+enable = "启用"
+pinyin = "可使用拼音搜索"
+search_mode = "匹配方式"
+mode_in = "in（包含）"
+mode_regex = "regex（正则）"
+search_max = "搜索结果显示上限"
+debounce_ms = "输入防抖（毫秒）"
+everything_enabled = "Everything 文件搜索"
+everything_max = "Everything 单次返回上限"
+last_query = "再次呼出时的上次查询"
+lq_select_all = "保留并全选"
+lq_keep = "保留（光标在末尾）"
+lq_clear = "不保留"
+reset = "恢复默认"
+reset_title = "恢复默认配置"
+# M24g/Q3: 长说明句作废——确认框只剩一句短问句（注释与自定义键的丢失提醒移入日志/帮助）。
+reset_confirm = "将恢复默认配置，确定继续吗？"
+saved = "已保存并生效"
+write_failed = "写入失败：配置未改变"
+invalid_number = "请输入非负整数"
+pick_editor = "选择编辑器程序"
+filter_apps = "应用程序 (*.exe;*.cmd;*.bat)"
+filter_all = "所有文件"
+# --- M24b: 命令行区 / 热键区 / 外观区 ---
+group_cmd = "命令行"
+group_hotkey = "热键"
+group_appearance = "外观"
+show_console = "命令显示控制台窗口"
+allow_multiline = "允许多行脚本（粘贴/换行）"
+pause_on_exit = "命令失败时保留窗口并显示退出码"
+working_dir = "工作目录"
+shell_exe = "Shell 程序"
+shell_arguments = "前缀参数"
+shell_preset = "快捷档位"
+preset_cmd = "cmd（/c）"
+preset_powershell = "PowerShell（-Command）"
+preset_custom = "自定义（自填两栏）"
+exe_missing_warn = "shell程序不存在"
+hotkey_binding = "呼出热键"
+# M25: 捕获式录入——钮空闲态文案 + 捕获态文案（钮宽入 P5 实测链）。
+# M25b: 按钮面永久规约——钮/菜单文案禁省略号（提示语/正文豁免）。
+hotkey_capture = "录制"
+hotkey_capturing = "请按组合键(Esc取消)"
+hotkey_invalid = "热键格式无效，已回复到上次的正确热键"
+hotkey_conflict = "热键注册失败（可能被占用），已保持原热键"
+width_ratio = "宽度"
+top_ratio = "出现位置"
+height_ratio = "总高度"
+font_scroll_labels = "字号"
+scrollbar = "显示滚动条"
+# M24c: 字号总旋钮四档 + 两条设置窗提示（原 box_row_labels / show_icons 键随控件退场）
+font_small = "小 (14)"
+font_medium = "中 (18)"
+font_large = "大 (22)"
+font_xl = "特大 (28)"
+level_note = "{rows} 当前值不在档位上，选择后将保存为最接近的档位值"
+retired_note = "配置文件仍含已废弃的 [ui] 键（box_height/row_height/show_icons），建议删除"
+clamp_note = "受屏幕限制已调整为 {pct}"
+
+[cli]
+help = "zerolaunch {version} - Windows 快捷启动器\n\n用法: zerolaunch [选项]\n\n选项:\n  --version, -V       显示版本后退出\n  --help, -h          显示本帮助后退出\n  --config <路径>     使用指定的配置文件\n  --quit              请求正在运行的实例退出\n  --debug             启用 info/debug 日志"
+quit_not_running = "ZeroLaunch 未在运行。"
+quit_sent = "已向运行中的 ZeroLaunch 发送退出请求。"
+quit_failed = "未能联系到正在运行的 ZeroLaunch 实例。"
+single_instance_error = "单实例通道错误：{err}"
+start_failed = "窗口启动失败：{err}"

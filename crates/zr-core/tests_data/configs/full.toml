@@ -1,0 +1,37 @@
+# full.toml — every documented key is present and valid, overriding every
+# default (plan §4.5). It must load with zero warnings.
+[general]
+language = "zh-CN"
+theme = "dark"
+autostart = false
+hide_on_focus_loss = false
+ignore_hotkey_fullscreen = false
+
+[hotkey]
+binding = "Ctrl+Space"
+
+[search]
+pinyin = false
+mode = "regex"
+max_results = 10
+debounce_ms = 120
+
+[everything]
+enabled = false
+max_results = 5
+
+[cmd]
+show_console = false
+working_dir = "%USERPROFILE%"
+allow_multiline = false
+pause_on_exit = true
+
+[ui]
+width_ratio = 0.6
+top_ratio = 0.2
+total_height_ratio = 0.7
+scrollbar = false
+font_size = 24
+
+[history]
+last_query = "keep"

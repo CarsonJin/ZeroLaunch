@@ -1,0 +1,11 @@
+[package]
+name = "zr-win"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ZeroLaunch Windows shell layer (Win32: window, tray, hotkey)"
+
+[dependencies]
+everything-ipc = { workspace = true }
+zr-core = { workspace = true }
+windows = { workspace = true }

@@ -1,0 +1,13 @@
+[package]
+name = "zr-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ZeroLaunch platform-agnostic core (routing, search, config, i18n, theme, layout)"
+
+# MUST stay free of platform-specific dependencies (see docs/开发计划.md §4.1).
+[dependencies]
+meval = "0.2"
+nucleo-matcher = "0.3"
+pinyin = { version = "0.10", default-features = false, features = ["plain"] }
+toml = "0.8"

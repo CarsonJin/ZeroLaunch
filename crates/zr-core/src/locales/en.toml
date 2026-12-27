@@ -1,0 +1,195 @@
+# ZeroLaunch English locale (en)
+# Format: `[section]` + string keys; lookup key is `section.key`.
+# Adding a language: copy this file to `src/locales/<tag>.toml`, translate every
+# value (key sets must match exactly), then register the tag in i18n.rs
+# (SUPPORTED_LANGUAGES / locale_map).
+
+[app]
+name = "ZeroLaunch"
+version_label = "Version"
+
+[tray]
+tooltip = "ZeroLaunch — quick launcher"
+show = "Show (&S)"
+settings = "Settings (&E)"
+exit = "Exit (&X)"
+help = "Help (&H)"
+about = "About (&A)"
+hotkey_failed_title = "Global hotkey registration failed"
+hotkey_failed_text = "The global hotkey is already in use by another program (e.g. a desktop organizer listening on Alt). Set hotkey.binding to a two-modifier chord (e.g. Ctrl+Alt+E) and restart."
+config_broken_title = "Config file could not be loaded"
+config_broken_text = "Running with defaults; your config file was not modified. Check the errors inside the file or delete"
+config_reload_text = "Your latest change was not applied; the running config was kept. Check the errors inside the file or delete"
+config_adjusted_title = "Config auto-adjusted"
+config_adjusted_text = "Some config values were invalid and have been adjusted automatically; see the log"
+wake_title = "ZeroLaunch is already running"
+wake_text = "Tried to bring the search window forward; if you do not see it, press the global hotkey or click the tray icon."
+
+[edit]
+cut = "Cut (&T)"
+copy = "Copy (&C)"
+paste = "Paste (&P)"
+select_all = "Select All (&A)"
+settings = "Settings (&S)"
+
+[row]
+copy = "Copy"
+copy_path = "Copy path"
+delete = "Delete"
+pin = "Pin (&P)"
+unpin = "Unpin (&U)"
+show_more = "Show more"
+show_all = "Show all"
+reveal = "Open containing folder"
+edit = "Open with text editor"
+
+[dialog]
+delete_title = "Move to Recycle Bin"
+delete_confirm = "Move the selected file to the Recycle Bin?"
+confirm = "OK"
+cancel = "Cancel"
+
+[help]
+title = "Help"
+body = """
+Route order: empty input -> > command -> path -> calculation -> search.
+
+- Type an app name, full pinyin or initials to fuzzy-search apps; Enter launches
+- Type > followed by a cmd command and press Enter to run it (multi-line supported via a temporary .cmd file)
+- Type an existing path and press Enter to open it (paired quotes, ~ and %ENV% are expanded)
+- Type an expression (+ - * / ( ) ^ or **) and press Enter to copy the result
+- Right-click a result row to copy, copy path, open its containing folder or move it to the Recycle Bin
+- Right-click a row to pin it; pinned rows lead the results (persisted, M6)
+- When results hit the display limit, the trailing Show more / Show all rows expand it (50 -> 100 -> ... up to 1000)
+- The tray menu shows the window, opens Settings, exits, and opens Help / About
+- Settings edits are written straight into config.toml in place (comments and
+  custom keys survive) and take effect immediately
+"""
+
+[about]
+title = "About ZeroLaunch"
+body = """
+ZeroLaunch — a quick launcher for Windows
+Lightweight native Win32 shell + pure Rust core
+License: MIT
+"""
+version = "Version {version}"
+
+[hints]
+placeholder = "Search apps or files, type an expression to calculate, > to run a command"
+no_results = "No matching results"
+app_launch = "Enter to launch"
+file_open = "Enter to open file"
+path_open = "Enter to open path"
+calc_copy = "Enter to copy result"
+command_run = "Enter to run command"
+command_multiline = "Multi-line command · Enter to run (via temporary .cmd)"
+command_disabled_multiline = "Multi-line commands are disabled (cmd.allow_multiline = false)"
+command_empty = "Type a command to run; paste or Shift+Enter for multiline"
+
+[status]
+copied = "Copied"
+copied_path = "Path copied"
+open_failed = "Failed to open"
+run_failed = "Failed to run command"
+delete_failed = "Failed to delete"
+deleted = "Moved to Recycle Bin"
+target_changed = "Target changed; action skipped"
+hotkey_failed = "Failed to register the global hotkey; check the configuration"
+tray_failed = "Failed to create the tray icon"
+everything_unavailable = "Everything file search is unavailable"
+config_recovered = "Configuration was corrupt; running with defaults (file left unchanged)"
+
+[settings]
+title = "ZeroLaunch Settings"
+group_general = "General"
+group_search = "Search"
+# M24g/Q4: settings.group_everything retired (the Everything row reads its
+# meaning label beside the shared "Enable" box; key DELETED, 申报).
+language = "Language"
+lang_system = "Follow system"
+lang_zh = "中文"
+lang_en = "English"
+theme = "Theme"
+theme_light = "Light"
+theme_dark = "Dark"
+autostart = "Start with Windows"
+# M24k/R3: the three longest check labels become short nouns — they must fit
+# the zh-created column too (live language switch has no re-open).
+show_on_startup = "Search box on launch"
+hide_on_focus_loss = "Auto-hide"
+ignore_hotkey_fullscreen = "No hotkey in fullscreen"
+editor_path = "Text editor"
+browse = "Browse"
+# M24g/Q4: the shared caption every check box carries (labels carry the meaning).
+enable = "Enable"
+pinyin = "Pinyin search"
+search_mode = "Match mode"
+mode_in = "in (contains)"
+mode_regex = "regex"
+search_max = "Max search results"
+debounce_ms = "Input debounce (ms)"
+everything_enabled = "Everything file search"
+everything_max = "Everything per-query limit"
+last_query = "Previous query on next summon"
+lq_select_all = "Keep and select all"
+lq_keep = "Keep (caret at end)"
+lq_clear = "Do not keep"
+reset = "Reset"
+reset_title = "Restore default configuration"
+# M24g/Q3: the long rewrite notice retired — the dialog is one short question.
+reset_confirm = "Restore default settings? This cannot be undone."
+saved = "Saved and applied"
+write_failed = "Write failed: config unchanged"
+invalid_number = "Enter a non-negative integer"
+pick_editor = "Choose an editor program"
+filter_apps = "Applications (*.exe;*.cmd;*.bat)"
+filter_all = "All files"
+# --- M24b: command / hotkey / appearance zones ---
+group_cmd = "Command"
+group_hotkey = "Hotkey"
+group_appearance = "Appearance"
+# M24h/R3: the three command-page check labels are short nouns (the label
+# column clips full sentences in en; zh keeps the full wording).
+show_console = "Console window"
+allow_multiline = "Multiline scripts"
+pause_on_exit = "Keep window on error"
+working_dir = "Working folder"
+shell_exe = "Shell program"
+shell_arguments = "Prefix arguments"
+shell_preset = "Shell preset"
+preset_cmd = "cmd (/c)"
+preset_powershell = "PowerShell (-Command)"
+preset_custom = "Custom (fill both fields)"
+exe_missing_warn = "Shell program does not exist"
+hotkey_binding = "Summon hotkey"
+# M25: capture-style entry — idle caption + the in-capture button caption.
+# The prompt rides the BUTTON, so its width feeds the P5 measure chain.
+# M25b: button-face canon — no ellipses on button/menu captions ever
+# (hints/prose keep theirs).
+hotkey_capture = "Record"
+hotkey_capturing = "Press combo (Esc)"
+hotkey_invalid = "Invalid hotkey format; reverted to the last valid hotkey"
+hotkey_conflict = "Hotkey registration failed (possibly taken); the previous hotkey was kept"
+width_ratio = "Width"
+top_ratio = "Popup position"
+height_ratio = "Total height"
+font_scroll_labels = "Font size"
+scrollbar = "Show scrollbar"
+# M24c: the four font-knob levels + two settings hints (box_row_labels and
+# show_icons retired with their controls)
+font_small = "Small (14)"
+font_medium = "Medium (18)"
+font_large = "Large (22)"
+font_xl = "XL (28)"
+level_note = "{rows} current value is off-level; picking one saves the nearest level"
+retired_note = "Config still carries retired [ui] keys (box_height/row_height/show_icons); consider removing them"
+clamp_note = "Adjusted to {pct} to fit the screen"
+
+[cli]
+help = "zerolaunch {version} - Windows quick launcher\n\nUsage: zerolaunch [OPTIONS]\n\nOptions:\n  --version, -V       Print version and exit\n  --help, -h          Print this help and exit\n  --config <path>     Use an explicit config file\n  --quit              Ask the running instance to exit\n  --debug             Enable info/debug logging"
+quit_not_running = "ZeroLaunch is not running."
+quit_sent = "Sent quit request to running ZeroLaunch."
+quit_failed = "Failed to reach the running ZeroLaunch instance."
+single_instance_error = "single-instance error: {err}"
+start_failed = "failed to start window: {err}"
