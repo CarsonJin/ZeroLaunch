@@ -4837,12 +4837,19 @@ pub fn run_with(options: WindowOptions) -> Result<(), String> {
             report(&ctx.log, &format!("startup trim failed: {err}"));
         }
 
-        // M8/A1: one automatic summon right after startup completes. Posting
-        // WM_HOTKEY runs the EXACT hotkey path (modal + fullscreen guards,
-        // show_popup(wake=false)); a shell-launched process owns the startup
-        // foreground credit, so no synthetic-ALT wake chain is needed here.
+        // M8/A1 → M29 方案A: one automatic summon right after startup completes.
+        // The old post ran WM_HOTKEY (wake=false) on the assumption that a
+        // shell-launched process owns the startup foreground credit. That
+        // assumption is DISPROVEN at login: under the startup foreground lock
+        // the window went visible but never ACTIVE — no WM_ACTIVATE/WA_INACTIVE
+        // ever fired (focus-loss hide dead) and the foreground stayed on the
+        // full-screen desktop WorkerW, so every later hotkey hit the
+        // fullscreen gate (判例：earlier-round开机首窗修复，M29). Post WM_APP_SHOW
+        // instead: the exact second-instance wake chain (show_popup(wake=true)
+        // + wake_feedback), battle-tested for the synthetic-ALT foreground
+        // grab with flash fallback.
         if should_post_startup_show(ctx.settings.show_on_startup) {
-            let _ = PostMessageW(Some(ctx.hwnd), WM_HOTKEY, WPARAM(1), LPARAM(0));
+            let _ = PostMessageW(Some(ctx.hwnd), WM_APP_SHOW, WPARAM(1), LPARAM(0));
         }
 
         let mut msg = MSG::default();
@@ -6144,6 +6151,51 @@ mod tests",
         assert!(
             !should_post_startup_show(false),
             "show_on_startup=false keeps the silent startup"
+        );
+    }
+
+    #[test]
+    fn m29_startup_show_wake_channel_gate() {
+        // M29 方案A (product slice, EOL-agnostic via src_norm — M26 口径):
+        // the startup auto-summon posts WM_APP_SHOW (the battle-tested wake
+        // channel: show_popup(wake=true) + wake_feedback) and NEVER the raw
+        // WM_HOTKEY message again (that wake=false path is the login-locked
+        // "visible but never active" defect).
+        let src = crate::src_norm(include_str!("window.rs"));
+        let prod = src
+            .split(
+                "#[cfg(test)]
+mod tests",
+            )
+            .next()
+            .expect("module has tests");
+        assert_eq!(
+            prod.matches("PostMessageW(Some(ctx.hwnd), WM_APP_SHOW, WPARAM(1), LPARAM(0))")
+                .count(),
+            1,
+            "exactly one startup WM_APP_SHOW post site"
+        );
+        assert_eq!(
+            prod.matches("PostMessageW(Some(ctx.hwnd), WM_HOTKEY")
+                .count(),
+            0,
+            "the old WM_HOTKEY startup post is gone (absence needle)"
+        );
+        assert_eq!(
+            prod.matches("let foreground = show_popup(ctx, true);")
+                .count(),
+            1,
+            "the WM_APP_SHOW arm is the single wake=true summon"
+        );
+        assert_eq!(
+            prod.matches("wake_feedback(ctx, foreground);").count(),
+            2,
+            "wake feedback: the direct WM_APP_SHOW arm + the modal-deferred \
+             Show drain (DeferredAction::Show) — and no third site"
+        );
+        assert!(
+            prod.contains("show_popup(ctx, false);"),
+            "the real hotkey toggle keeps the wake=false path"
         );
     }
 

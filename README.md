@@ -1,4 +1,4 @@
-> git `a9eedf4` · 2026-12-27 · v0.1.0 · ZeroLaunch — Windows 轻量快捷启动器
+> git `ab8dd8c` · 2026-12-29 · v0.1.1 · ZeroLaunch — Windows 轻量快捷启动器
 
 # ZeroLaunch
 

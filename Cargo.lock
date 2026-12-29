@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "zr-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "windows",
  "zr-core",
@@ -525,7 +525,7 @@ dependencies = [
 
 [[package]]
 name = "zr-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "meval",
  "nucleo-matcher",
@@ -535,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "zr-win"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "everything-ipc",
  "windows",

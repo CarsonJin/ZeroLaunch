@@ -1,4 +1,4 @@
-> git `a9eedf4` · 2026-12-27 · v0.1.0 · ZeroLaunch — A lightweight quick launcher for Windows
+> git `ab8dd8c` · 2026-12-29 · v0.1.1 · ZeroLaunch — A lightweight quick launcher for Windows
 
 [中文](README.md) | English — A lightweight, single-file quick launcher for Windows: native Win32 shell, no WebView.
 
