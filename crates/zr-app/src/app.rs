@@ -356,6 +356,34 @@ where
                     pinned: false,
                 }]);
             }
+            Route::Web { url, display } => {
+                // M30 + 追加令③: the row TITLE states the action and target
+                // (i18n `{target}` template, single replace site — same shape
+                // as about.version), the SUBTITLE carries the FULL open
+                // target (bare domains show the completed https://… form), so
+                // a user can never mistake the row for a local file open.
+                // Row menu stays on the generic rules (Url rows have no
+                // action_path → delete / copy-path / pin / reveal gray out).
+                self.current_apps.clear();
+                let is_mail = url.to_ascii_lowercase().starts_with("mailto:");
+                let key = if is_mail {
+                    "hints.url_open_mail"
+                } else {
+                    "hints.url_open_browser"
+                };
+                let title = self.i18n.t(key).replace("{target}", &display);
+                let item = ResultItem {
+                    title,
+                    subtitle: url.clone(),
+                    source: ItemSource::Url,
+                    action: Action::OpenUrl { url },
+                };
+                self.set_rows(vec![RankedRow {
+                    item,
+                    highlights: Vec::new(),
+                    pinned: false,
+                }]);
+            }
             Route::Search { query } => {
                 let apps = self.controller.search_apps(&query, self.limit);
                 self.current_apps = apps;
@@ -729,6 +757,7 @@ where
                 Action::LaunchApp { .. }
                 | Action::OpenPath { .. }
                 | Action::OpenFile { .. }
+                | Action::OpenUrl { .. }
                 | Action::RunCommand { .. } => hide = true,
                 Action::None | Action::ShowMore { .. } | Action::ShowAll => {}
             },
@@ -1196,6 +1225,7 @@ mod tests {
 
     struct TestShell {
         opened: Vec<PathBuf>,
+        urls: Vec<String>,
         commands: Vec<(String, Vec<String>, PathBuf, bool)>,
         temp_scripts: Vec<Option<PathBuf>>,
         recycled: Vec<PathBuf>,
@@ -1208,6 +1238,13 @@ mod tests {
                 return Err("open failed".to_string());
             }
             self.opened.push(path.to_path_buf());
+            Ok(())
+        }
+        fn open_url(&mut self, url: &str) -> Result<(), String> {
+            if self.fail {
+                return Err("open failed".to_string());
+            }
+            self.urls.push(url.to_string());
             Ok(())
         }
         fn reveal(&mut self, path: &Path) -> Result<(), String> {
@@ -1374,6 +1411,7 @@ mod tests {
     ) -> TestCore {
         let shell = TestShell {
             opened: Vec::new(),
+            urls: Vec::new(),
             commands: Vec::new(),
             temp_scripts: Vec::new(),
             recycled: Vec::new(),
@@ -1513,6 +1551,65 @@ mod tests {
         assert_eq!(core.rows()[0].item.title, file.display().to_string());
         core.activate_selected().expect("open");
         assert_eq!(core.controller().shell().opened, vec![file]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn m30_web_row_shape_and_activation_open_url() {
+        let root = temp_root("m30web");
+        let mut core = make_core(&root);
+        // 追加令③：标题自带动作+主体，副标题=实际打开的完整目标。
+        let site_title = core
+            .i18n()
+            .t("hints.url_open_browser")
+            .replace("{target}", "baidu.com");
+        let mail_title = core
+            .i18n()
+            .t("hints.url_open_mail")
+            .replace("{target}", "user@example.com");
+        core.on_input("baidu.com");
+        assert_eq!(core.rows().len(), 1);
+        {
+            let item = &core.rows()[0].item;
+            assert_eq!(item.source, ItemSource::Url);
+            assert_eq!(item.title, site_title);
+            assert_ne!(item.title, "baidu.com", "title must carry the action");
+            assert!(item.title.contains("baidu.com"));
+            assert_eq!(item.subtitle, "https://baidu.com");
+            assert_eq!(
+                item.action,
+                Action::OpenUrl {
+                    url: "https://baidu.com".to_string()
+                }
+            );
+        }
+        let out = core.activate_selected_with_hide();
+        out.result.expect("mock open_url");
+        assert!(out.hide, "a launched URL hides the popup like opens do");
+        assert_eq!(
+            core.controller().shell().urls,
+            vec!["https://baidu.com".to_string()]
+        );
+        // Row menu rides the EXISTING context rules: no action_path, so
+        // delete / copy-path / pin / reveal all gray; copy (title) stays.
+        let ctx = core.row_context(0).expect("row context");
+        assert!(!ctx.can_delete);
+        assert!(!ctx.can_copy_path);
+        assert!(!ctx.can_pin);
+        assert!(!ctx.can_reveal);
+        assert!(ctx.can_copy);
+        // Mail branch: same title rule on the mailto template.
+        core.on_input("user@example.com");
+        let item = &core.rows()[0].item;
+        assert_eq!(item.title, mail_title);
+        assert!(item.title.contains("user@example.com"));
+        assert_eq!(item.subtitle, "mailto:user@example.com");
+        assert_eq!(
+            item.action,
+            Action::OpenUrl {
+                url: "mailto:user@example.com".to_string()
+            }
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -2866,6 +2963,7 @@ mod tests {
         let controller = Controller::new(
             TestShell {
                 opened: Vec::new(),
+                urls: Vec::new(),
                 commands: Vec::new(),
                 temp_scripts: Vec::new(),
                 recycled: Vec::new(),

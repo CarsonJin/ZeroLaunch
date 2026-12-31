@@ -67,6 +67,10 @@ pub trait TrayService {
 pub trait ShellService {
     /// Opens a directory in Explorer or a file with its default program.
     fn open(&mut self, path: &Path) -> Result<(), String>;
+    /// M30: opens a web target (`http(s)://…` site or `mailto:…` address)
+    /// with the system default handler. Implementations must fail soft —
+    /// error string to the status line, never a dialog.
+    fn open_url(&mut self, url: &str) -> Result<(), String>;
     /// Reveals `path` in Explorer (M7/T2): directories open themselves, files
     /// get selected inside their parent folder.
     fn reveal(&mut self, path: &Path) -> Result<(), String>;
@@ -165,11 +169,16 @@ mod tests {
     /// Compile-time proof that the traits are object-safe and can be mocked.
     struct MockShell {
         opened: Vec<PathBuf>,
+        urls: Vec<String>,
     }
 
     impl ShellService for MockShell {
         fn open(&mut self, path: &Path) -> Result<(), String> {
             self.opened.push(path.to_path_buf());
+            Ok(())
+        }
+        fn open_url(&mut self, url: &str) -> Result<(), String> {
+            self.urls.push(url.to_string());
             Ok(())
         }
         fn reveal(&mut self, path: &Path) -> Result<(), String> {
@@ -197,7 +206,10 @@ mod tests {
 
     #[test]
     fn traits_are_object_safe_and_mockable() {
-        let mut shell = MockShell { opened: Vec::new() };
+        let mut shell = MockShell {
+            opened: Vec::new(),
+            urls: Vec::new(),
+        };
         {
             let service: &mut dyn ShellService = &mut shell;
             service.open(Path::new(r"C:\Windows")).expect("mock open");

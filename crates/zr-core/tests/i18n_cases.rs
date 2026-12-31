@@ -210,3 +210,27 @@ fn missing_key_falls_back_to_key_itself() {
     assert_eq!(i18n.lookup("tray.exit"), Some("Exit (&X)"));
     assert_ne!(i18n.t("tray.exit"), "tray.exit");
 }
+
+#[test]
+fn m30_url_title_templates_are_verbatim_locked_with_placeholder() {
+    // 追加令③：行题面必须自带动作+目标（双语 VERBATIM 锁，改字即红）；
+    // `{target}` 占位符与 about.version 同一单点 replace 机制。
+    let zh = I18n::new("zh-CN", "");
+    let en = I18n::new("en", "");
+    assert_eq!(zh.t("hints.url_open_browser"), "用浏览器打开 {target}");
+    assert_eq!(zh.t("hints.url_open_mail"), "发送邮件到 {target}");
+    assert_eq!(en.t("hints.url_open_browser"), "Open {target} in browser");
+    assert_eq!(en.t("hints.url_open_mail"), "Send email to {target}");
+    assert_eq!(
+        zh.t("hints.url_open_browser")
+            .replace("{target}", "baidu.com"),
+        "用浏览器打开 baidu.com"
+    );
+    // 两语模板都必须携带占位符（漏一侧则替换空转，行面退化为裸动作词）。
+    for key in ["hints.url_open_browser", "hints.url_open_mail"] {
+        assert!(zh.t(key).contains("{target}"), "{key} zh loses placeholder");
+        assert!(en.t(key).contains("{target}"), "{key} en loses placeholder");
+        // 省略号规约照旧（行面永不含 …）。
+        assert!(!zh.t(key).contains('…') && !en.t(key).contains('…'));
+    }
+}

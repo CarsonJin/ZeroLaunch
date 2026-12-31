@@ -11,6 +11,8 @@ pub enum ItemSource {
     Calc,
     Command,
     File,
+    /// M30 web-target row (site or mailto).
+    Url,
     /// Virtual progressive-disclosure row (M6/D1 “显示更多 / 显示全部”).
     Expansion,
 }
@@ -28,6 +30,9 @@ pub enum Action {
     CopyText(String),
     /// Run a `>` command script.
     RunCommand { script: String },
+    /// M30: open a web target (http/https site or mailto address) with the
+    /// system default handler.
+    OpenUrl { url: String },
     /// Re-run the active search with a doubled display limit (M6/D1).
     ShowMore { next_limit: usize },
     /// Re-run the active search at the hard cap (M6/D1).

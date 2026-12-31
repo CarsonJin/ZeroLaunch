@@ -536,6 +536,9 @@ impl RowIcons<'_> {
                     },
                 }
             }
+            // M30: URL rows ride the generic placeholder icon (no resource
+            // added by design — the task book pins “图标用现有通用图标”).
+            ItemSource::Url => SlotState::Placeholder,
             // Expansion virtual rows: no icon, no placeholder (design G3).
             ItemSource::Expansion => SlotState::None,
         }

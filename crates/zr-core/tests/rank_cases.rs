@@ -18,7 +18,7 @@
 //!   `app-XX` 同层（Fuzzy，query "zzz" 不含 app 名），files 同为 Fuzzy
 //!   且含字面包含 → 见下：query 改为分层中性的 "zzz" 并显式记录。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use zr_core::config::Config;
 use zr_core::model::{Action, ItemSource, ResultItem};
@@ -26,6 +26,7 @@ use zr_core::pins::PinStore;
 use zr_core::provider::apps::{parse_entries_tsv, search_apps};
 use zr_core::provider::files::{FileEntry, filter_files, parse_files_tsv, to_result_items};
 use zr_core::search::matcher::FuzzyMatcher;
+use zr_core::search::rank::{FileMatch, merge_pinyin};
 use zr_core::search::rank::{RankTier, ScoredItem, merge, sort_apps, tier_of};
 
 fn fixture(rel: &str) -> String {
@@ -456,4 +457,79 @@ fn m6d2_remerge_after_expansion_keeps_tier_order() {
             "unrelated.bin"
         ]
     );
+}
+
+// ---- M31: file-pinyin uplift ordering ----
+
+fn m31_file_item(title: &str, path: &str) -> ResultItem {
+    ResultItem {
+        title: title.to_string(),
+        subtitle: path.to_string(),
+        source: ItemSource::File,
+        action: Action::OpenFile {
+            path: PathBuf::from(path),
+        },
+    }
+}
+
+#[test]
+fn m31_pinyin_file_row_lands_in_pinyin_tier_below_app_pinyin_rows() {
+    // App row (pinyin hit, same tier) must stay BEFORE the uplifted file row
+    // (compare_entries is_app rule), and the file row must beat plain-fuzzy
+    // file rows while carrying its CJK highlights.
+    let apps = vec![ScoredItem {
+        item: m31_file_item("我不配.docx", "D:\\x"),
+        score: 40,
+        highlights: vec![0, 1, 2],
+        pinyin_hit: true,
+    }];
+    let files = vec![
+        FileMatch {
+            item: m31_file_item("report.pdf", "D:\\y"),
+            pinyin: None, // fuzzy file row (Everything path hit, no title link)
+        },
+        FileMatch {
+            item: m31_file_item("我不配.txt", "D:\\z"),
+            pinyin: Some((50, vec![0, 1, 2])),
+        },
+    ];
+    let rows = merge_pinyin("wbp", apps, files, &PinStore::new(), 50);
+    let titles: Vec<&str> = rows.iter().map(|r| r.item.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        vec!["我不配.docx", "我不配.txt", "report.pdf"],
+        "app pinyin first, uplifted file second, fuzzy file last"
+    );
+    assert_eq!(
+        rows[1].highlights,
+        vec![0, 1, 2],
+        "CJK glyph highlights survive"
+    );
+}
+
+#[test]
+fn m31_literal_contains_wins_over_pinyin_for_file_rows() {
+    // A file whose title literally contains the query stays in Contains tier
+    // (literal hit beats pinyin); pinyin info is ignored for it.
+    let files = vec![FileMatch {
+        item: m31_file_item("wbp工具.txt", "D:\\w"),
+        pinyin: Some((99, vec![3, 4])),
+    }];
+    let rows = merge_pinyin("wbp", vec![], files, &PinStore::new(), 50);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        rows[0].highlights,
+        vec![0, 1, 2],
+        "literal Contains indices win"
+    );
+}
+
+#[test]
+fn m31_merge_delegation_keeps_old_semantics_without_pinyin() {
+    // `merge` (delegate) must behave exactly as before: no pinyin marks,
+    // path-only file hits keep blank highlights in Fuzzy tier.
+    let files = vec![m31_file_item("我不配.docx", "D:\\z")];
+    let rows = zr_core::search::rank::merge("jsq", vec![], files, &PinStore::new(), 50);
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].highlights.is_empty());
 }

@@ -1,12 +1,14 @@
 //! Input routing function (plan §3).
 //!
-//! Order: empty -> `>` command -> existing path -> calculation -> search.
+//! Order: empty -> `>` command -> existing path -> calculation -> web
+//! (M30 strict whitelist, 宁可漏判不可误判) -> search.
 //! `route_with` takes a [`RouteEnv`] so tests can inject environment variables
 //! and filesystem existence without touching the real machine.
 
 use std::path::{Path, PathBuf};
 
 use crate::expr;
+use crate::url::{self, WebTarget};
 
 /// Result of routing one input string.
 #[derive(Debug, Clone, PartialEq)]
@@ -21,6 +23,9 @@ pub enum Route {
     OpenPath { path: PathBuf, display: String },
     /// A strict arithmetic expression.
     Calc { expr: String, value: f64 },
+    /// M30: a recognised web target (scheme/IPv4/domain → `Site`, email →
+    /// `Mail`). `url` is the full open target, `display` the row title.
+    Web { url: String, display: String },
     /// Default: application + Everything file search.
     Search { query: String },
 }
@@ -75,11 +80,24 @@ pub fn route_with(input: &str, env: &dyn RouteEnv) -> Route {
         return open;
     }
 
-    // 4. Strict arithmetic expression.
+    // 4. Strict arithmetic expression (BEFORE the web classifier: every
+    // shape the classifier accepts either contains letters/`@` (never
+    // evaluable) or is a dotted quad (never evaluable) — see m30 tests).
     if let Ok(value) = expr::try_evaluate(trimmed) {
         return Route::Calc {
             expr: trimmed.to_string(),
             value,
+        };
+    }
+
+    // 4b. M30 web target: strict scheme / IPv4 / whitelisted-domain / email
+    // shapes only. A miss costs nothing (falls through to search, exactly
+    // like before this feature existed).
+    if let Some(target) = url::classify(trimmed) {
+        return match target {
+            WebTarget::Site { url, display } | WebTarget::Mail { url, display } => {
+                Route::Web { url, display }
+            }
         };
     }
 
@@ -400,6 +418,60 @@ mod tests {
                 query: r"%A-B%\x".to_string()
             }
         );
+    }
+
+    #[test]
+    fn m30_web_route_sits_after_paths_and_math() {
+        let e = env();
+        // Scheme forms reach the web route (not path, not calc).
+        assert_eq!(
+            route_with("http://baidu.com", &e),
+            Route::Web {
+                url: "http://baidu.com".to_string(),
+                display: "baidu.com".to_string()
+            }
+        );
+        assert_eq!(
+            route_with("192.168.1.1:8080/x", &e),
+            Route::Web {
+                url: "https://192.168.1.1:8080/x".to_string(),
+                display: "192.168.1.1:8080/x".to_string()
+            }
+        );
+        assert_eq!(
+            route_with("mailto:a@b.com", &e),
+            Route::Web {
+                url: "mailto:a@b.com".to_string(),
+                display: "a@b.com".to_string()
+            }
+        );
+        // Existing paths keep priority over every web shape.
+        e_existing_file_with_whitelisted_tld();
+        // Math stays ahead of the classifier.
+        assert!(matches!(route_with("1.2+3", &e), Route::Calc { .. }));
+        // `>` command still outranks the web route.
+        assert!(matches!(
+            route_with(">baidu.com", &e),
+            Route::Command { .. }
+        ));
+        // Task-book anti-swallow list stays a search.
+        assert!(matches!(route_with("1.2", &e), Route::Search { .. }));
+        assert!(matches!(route_with("1.2.3", &e), Route::Search { .. }));
+        assert!(matches!(route_with("999.1.1.1", &e), Route::Search { .. }));
+        assert!(matches!(route_with("jsq", &e), Route::Search { .. }));
+        assert!(matches!(route_with("readme.txt", &e), Route::Search { .. }));
+    }
+
+    fn e_existing_file_with_whitelisted_tld() {
+        // A real file literally named like a domain wins as OpenPath: the
+        // path stage runs before the web classifier and the display keeps
+        // the raw path form.
+        let mut e = env();
+        e.existing.insert(r"C:\tools\baidu.com".to_string());
+        assert!(matches!(
+            route_with(r"C:\tools\baidu.com", &e),
+            Route::OpenPath { .. }
+        ));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-> git `ab8dd8c` · 2026-12-29 · v0.1.1 · ZeroLaunch — A lightweight quick launcher for Windows
+> git `e8269b8` · 2026-12-31 · v0.1.2 · ZeroLaunch — A lightweight quick launcher for Windows
 
 [中文](README.md) | English — A lightweight, single-file quick launcher for Windows: native Win32 shell, no WebView.
 
@@ -12,8 +12,8 @@ Single-file executable (~1.3 MB), no installation, no background service, no Web
 - **Single file ≈1.3 MB**: download and run; copy it anywhere to migrate. All dependencies are statically linked — no VC runtime required.
 - **Low memory footprint**: steady-state hidden working set is on the order of 2 MB; the project enforces WorkingSet ≤20 MB as a hard gate measured on every release.
 - **Native shell**: pure Win32 + GDI owner-drawn list + native EDIT control (zero-cost IME support); no GUI framework.
-- **Unified search**: Start Menu applications, path opening, command scripts, arithmetic expressions, and (optional) Everything file index.
-- **Chinese-friendly**: full-pinyin and pinyin-initial matching (e.g. `jsq` → Calculator), built-in bilingual Chinese/English UI (follows system locale or manual switch).
+- **Unified search**: Start Menu applications, path opening, command scripts, arithmetic expressions, URL/e-mail direct opening, and (optional) Everything file index.
+- **Chinese-friendly**: full-pinyin and pinyin-initial matching for app names and Chinese file names (e.g. `jsq` → Calculator), built-in bilingual Chinese/English UI (follows system locale or manual switch).
 - **Instant changes**: customizable global hotkey (with interactive recorder); appearance and search settings take effect immediately without restart.
 
 ## Quick Start
@@ -41,7 +41,14 @@ Input is routed automatically (highest priority first):
 | Starts with `>` | Command mode: runs a script via `cmd.exe /c …` (`>` alone shows usage hints) |
 | Existing path (`~`, `%VAR%`, and paired quotes supported) | Opens the file/directory directly |
 | Arithmetic expression (e.g. `2+3*sin(pi/4)`) | Evaluates and shows the result instantly |
+| URL / e-mail (strict forms, see below) | A top row like "Open … in browser" / "Send email to …"; Enter goes straight there |
 | Anything else | Search: applications (pinyin/fuzzy) + files (requires Everything running) |
+
+Recognized URL/e-mail forms: starting with `http://` or `https://`; starting with `mailto:` or a standard
+e-mail address; a full four-part IPv4 (optional port/path, e.g. `127.0.0.1`, `192.168.1.1:8080/x`); bare
+domains with common suffixes. Not recognized (falls back to search): dotted numbers that are not four
+octets (`1.2.3`, `10.0`), dotted words outside the suffix whitelist (`readme.txt`), and `ftp://`.
+Full rules and the TLD list: [docs/usage.md](docs/usage.md).
 
 Common keys in the search box:
 

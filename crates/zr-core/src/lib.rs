@@ -15,6 +15,7 @@ pub mod provider;
 pub mod router;
 pub mod search;
 pub mod theme;
+pub mod url;
 
 /// Crate version reported by the `zr-core` package.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

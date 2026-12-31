@@ -165,6 +165,34 @@ pub fn merge(
     pins: &PinStore,
     max_results: usize,
 ) -> Vec<RankedRow> {
+    let matched = files
+        .into_iter()
+        .map(|item| FileMatch { item, pinyin: None })
+        .collect();
+    merge_pinyin(query, apps, matched, pins, max_results)
+}
+
+/// M31: one file row plus its optional query-time pinyin hit
+/// `(nucleo score, char indices into title)` precomputed by the controller
+/// (`provider::files::file_pinyin_hit`, throwaway — nothing is cached).
+#[derive(Debug, Clone)]
+pub struct FileMatch {
+    pub item: ResultItem,
+    pub pinyin: Option<(u32, Vec<usize>)>,
+}
+
+/// `merge` with the M31 file-pinyin supplement. Literal containment still
+/// wins: a title that already Contains/Equals the query keeps its original
+/// tier, so pinyin can only UPLIFT a would-be Fuzzy file row into the Pinyin
+/// tier — where `compare_entries` already ranks app rows first. No existing
+/// ordering semantics move.
+pub fn merge_pinyin(
+    query: &str,
+    apps: Vec<ScoredItem>,
+    files: Vec<FileMatch>,
+    pins: &PinStore,
+    max_results: usize,
+) -> Vec<RankedRow> {
     if max_results == 0 {
         return Vec::new();
     }
@@ -189,16 +217,24 @@ pub fn merge(
         });
     }
     for (seq, file) in files.into_iter().enumerate() {
-        let pinned_at = item_path(&file).and_then(|p| pins.rank(p));
-        let tier = tier_of(&file.title, query, false);
+        let pinned_at = item_path(&file.item).and_then(|p| pins.rank(p));
+        // M31: the literal tier always wins; a pinyin hit only lifts a
+        // would-be Fuzzy file row into the Pinyin tier (apps first there).
+        let lit = tier_of(&file.item.title, query, false);
+        let tier = match lit {
+            RankTier::Equal | RankTier::Contains => lit,
+            _ if file.pinyin.is_some() => RankTier::Pinyin,
+            _ => RankTier::Fuzzy,
+        };
         // M10/F2: the old hardcoded `Vec::new()` starved every Everything row
         // of title highlights while app rows painted blue — the round-5
         // 「规律吃不准」defect. Contains/equal tiers now compute all literal
-        // occurrences; files without a title hit (path-only/regex hits) stay
-        // blank by design.
+        // occurrences; pinyin tiers use the mapped CJK glyph indices; plain
+        // files without a title hit (path-only/regex hits) stay blank.
         let highlights = match tier {
-            RankTier::Equal | RankTier::Contains => contains_indices(&file.title, query),
-            RankTier::Pinyin | RankTier::Fuzzy => Vec::new(),
+            RankTier::Equal | RankTier::Contains => contains_indices(&file.item.title, query),
+            RankTier::Pinyin => file.pinyin.map(|(_, idx)| idx).unwrap_or_default(),
+            RankTier::Fuzzy => Vec::new(),
         };
         entries.push(Entry {
             tier,
@@ -207,7 +243,7 @@ pub fn merge(
             highlights,
             seq,
             pinned_at,
-            item: file,
+            item: file.item,
         });
     }
     entries.sort_by(compare_entries);

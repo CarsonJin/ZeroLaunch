@@ -136,6 +136,41 @@ pub fn open_path(path: &Path) -> Result<(), String> {
     }
 }
 
+/// M30: opens a web target (`http(s)://…` / `mailto:…`) with the system
+/// default handler. Same ShellExecuteW safety discipline as `open_path`:
+/// own the NUL-terminated wide buffer, refuse empty strings and embedded
+/// NULs (windows-rs empty-slice/str pitfalls, M24f case). Failures return
+/// the error string for the status line — never a dialog, never a crash.
+pub fn open_url(url: &str) -> Result<(), String> {
+    if url.is_empty() {
+        return Err("cannot open an empty url".to_string());
+    }
+    if url.contains('\0') {
+        return Err("url contains a NUL character".to_string());
+    }
+    let target = wide(url);
+    // SAFETY: `target` is a valid NUL-terminated wide string for the call.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            PCWSTR(target.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    let code = result.0 as isize;
+    if code > 32 {
+        Ok(())
+    } else {
+        Err(format!(
+            "ShellExecuteW failed for '{}' (code {code})",
+            url.chars().take(120).collect::<String>()
+        ))
+    }
+}
+
 /// M10/F1: pure decision of how `reveal_path` transports a reveal, split out
 /// so the routing matrix is unit-testable without touching Explorer. The
 /// process-spawn route (`explorer.exe /select` via CreateProcessW) and its
@@ -719,6 +754,10 @@ impl ShellService for WinShell {
         open_path(path)
     }
 
+    fn open_url(&mut self, url: &str) -> Result<(), String> {
+        open_url(url)
+    }
+
     fn reveal(&mut self, path: &Path) -> Result<(), String> {
         reveal_path(path)
     }
@@ -756,6 +795,18 @@ impl ClipboardService for WinShell {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn m30_open_url_guards_empty_and_embedded_nul_before_any_execute() {
+        // Both guards return Err WITHOUT touching ShellExecuteW (zero-desktop
+        // discipline; the M24f empty-string dangling-pointer case).
+        assert!(open_url("").is_err());
+        assert!(open_url("https://exa\0mple.com").is_err());
+        let e1 = open_url("").expect_err("empty must fail");
+        let e2 = open_url("x\0y").expect_err("NUL must fail");
+        assert_eq!(e1, "cannot open an empty url");
+        assert_eq!(e2, "url contains a NUL character");
+    }
 
     #[test]
     fn m10f1_reveal_plan_matrix_file_dir_missing_and_chinese_space_dir() {

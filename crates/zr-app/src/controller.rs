@@ -419,7 +419,7 @@ where
     /// Merges app matches and file paths into final rows under the M6 tiering
     /// rules, hoisting pinned rows and truncating to the display `limit`.
     pub fn merge_rows(
-        &self,
+        &mut self,
         query: &str,
         apps: Vec<ScoredItem>,
         file_paths: &[PathBuf],
@@ -431,7 +431,24 @@ where
             .map(FileEntry::from_path)
             .collect();
         let file_items: Vec<ResultItem> = to_result_items(&files, limit);
-        rank::merge(query, apps, file_items, &self.pins, limit)
+        // M31: query-time throwaway pinyin for CJK file names — strict gate
+        // (config on + pure ASCII-letter query), capped row budget, nothing
+        // cached across queries.
+        let py_on =
+            self.config.search.pinyin && zr_core::provider::files::pinyin_query_eligible(query);
+        let matched: Vec<rank::FileMatch> = file_items
+            .into_iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let pinyin = if py_on && i < zr_core::provider::files::FILE_PINYIN_MAX_ROWS {
+                    zr_core::provider::files::file_pinyin_hit(&item.title, query, &mut self.matcher)
+                } else {
+                    None
+                };
+                rank::FileMatch { item, pinyin }
+            })
+            .collect();
+        rank::merge_pinyin(query, apps, matched, &self.pins, limit)
     }
 
     /// Live pin store (M6/D3).
@@ -461,6 +478,7 @@ where
             Action::LaunchApp { path } | Action::OpenPath { path } | Action::OpenFile { path } => {
                 self.shell.open(path)
             }
+            Action::OpenUrl { url } => self.shell.open_url(url),
             Action::CopyText(text) => self.clipboard.write_text(text),
             Action::RunCommand { script } => self.run_script(script),
             // Expansion rows are intercepted by `AppCore` before execution.
@@ -573,6 +591,7 @@ mod tests {
 
     struct MockShell {
         opened: Vec<PathBuf>,
+        urls: Vec<String>,
         commands: Vec<(String, Vec<String>, PathBuf, bool)>,
         temp_scripts: Vec<Option<PathBuf>>,
         recycled: Vec<PathBuf>,
@@ -585,6 +604,13 @@ mod tests {
                 return Err("open failed".to_string());
             }
             self.opened.push(path.to_path_buf());
+            Ok(())
+        }
+        fn open_url(&mut self, url: &str) -> Result<(), String> {
+            if self.fail {
+                return Err("open failed".to_string());
+            }
+            self.urls.push(url.to_string());
             Ok(())
         }
         fn reveal(&mut self, path: &Path) -> Result<(), String> {
@@ -751,6 +777,7 @@ mod tests {
     fn no_shell() -> MockShell {
         MockShell {
             opened: Vec::new(),
+            urls: Vec::new(),
             commands: Vec::new(),
             temp_scripts: Vec::new(),
             recycled: Vec::new(),
@@ -1064,6 +1091,72 @@ mod tests {
     }
 
     #[test]
+    fn m30_routes_web_targets_and_executes_open_url() {
+        let root = temp_root("m30route");
+        let env = default_env(&root);
+        let mut c = make_controller(no_shell(), no_clip(), env, Config::default(), None);
+        assert_eq!(
+            c.route("http://baidu.com"),
+            Route::Web {
+                url: "http://baidu.com".to_string(),
+                display: "baidu.com".to_string()
+            }
+        );
+        assert!(matches!(c.route("baidu.com"), Route::Web { .. }));
+        assert!(matches!(c.route("user@example.com"), Route::Web { .. }));
+        // Misses keep their pre-M30 fate.
+        assert!(matches!(c.route("1.2.3"), Route::Search { .. }));
+        c.execute(&Action::OpenUrl {
+            url: "https://baidu.com".to_string(),
+        })
+        .expect("mock open_url");
+        assert_eq!(c.shell().urls, vec!["https://baidu.com".to_string()]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn m31_merge_rows_uplifts_cjk_file_names_with_pinyin() {
+        let root = temp_root("m31merge");
+        let env = default_env(&root);
+        let mut cfg = Config::default();
+        let mut c = make_controller(no_shell(), no_clip(), env, cfg.clone(), None);
+        // Feed order puts the CJK name LAST: without uplift it stays a Fuzzy
+        // row behind report.pdf, so the disabled branch is genuinely
+        // distinguishable from the uplifted order asserted below.
+        let files = vec![
+            std::path::PathBuf::from(r"D:\docs\wbp-notes.txt"),
+            std::path::PathBuf::from(r"D:\docs\report.pdf"),
+            std::path::PathBuf::from(r"D:\docs\我不配.docx"),
+        ];
+        let rows = c.merge_rows("wbp", vec![], &files, 50);
+        let titles: Vec<&str> = rows.iter().map(|r| r.item.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            vec!["wbp-notes.txt", "我不配.docx", "report.pdf"],
+            "literal contains first, pinyin-uplifted CJK second, plain fuzzy last"
+        );
+        assert_eq!(rows[1].highlights, vec![0, 1, 2], "CJK glyphs highlighted");
+        // pinyin=false keeps the old shape (no uplift): provider seq order inside
+        // the Fuzzy tier => report.pdf returns to position 1, CJK row last.
+        cfg.search.pinyin = false;
+        let root2 = temp_root("m31off");
+        let mut c2 = make_controller(no_shell(), no_clip(), default_env(&root2), cfg, None);
+        let rows2 = c2.merge_rows("wbp", vec![], &files, 50);
+        let titles2: Vec<&str> = rows2.iter().map(|r| r.item.title.as_str()).collect();
+        assert_eq!(
+            titles2,
+            vec!["wbp-notes.txt", "report.pdf", "我不配.docx"],
+            "no uplift when disabled"
+        );
+        assert!(
+            rows2[2].highlights.is_empty(),
+            "CJK row keeps no marks when disabled"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&root2);
+    }
+
+    #[test]
     fn app_entries_from_records_builds_matches() {
         let records = vec![AppRecord {
             name: "Notepad".to_string(),
@@ -1106,7 +1199,7 @@ mod tests {
     fn merged_rows_order_apps_before_files() {
         let root = temp_root("merge");
         let env = default_env(&root);
-        let c = make_controller(no_shell(), no_clip(), env, Config::default(), None);
+        let mut c = make_controller(no_shell(), no_clip(), env, Config::default(), None);
         let apps = vec![ScoredItem {
             item: ResultItem {
                 title: "Alpha".to_string(),
